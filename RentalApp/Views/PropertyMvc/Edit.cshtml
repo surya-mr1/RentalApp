@@ -1,0 +1,91 @@
+﻿@{
+    Layout = "_Layout";
+}
+
+<h2>Edit Property</h2>
+
+<form id="form">
+    <label>Title</label>
+    <input id="title" class="form-control mb-2" />
+
+    <label>Rent</label>
+    <input id="price" type="number" class="form-control mb-2" />
+
+    <label>Address</label>
+    <input id="address" class="form-control mb-2" />
+
+    <label>Property Type</label>
+    <input id="type" class="form-control mb-2" />
+
+    <label>Bedrooms</label>
+    <input id="bedrooms" type="number" class="form-control mb-2" />
+
+    <label>Bathrooms</label>
+    <input id="bathrooms" type="number" class="form-control mb-2" />
+
+    <label>Amenities</label>
+    <input id="amenities" class="form-control mb-2" />
+
+    <label>Available From</label>
+    <input id="availableFrom" type="date" class="form-control mb-2" />
+
+    <label>Available To</label>
+    <input id="availableTo" type="date" class="form-control mb-2" />
+
+    <button class="btn btn-success mt-2">Update</button>
+</form>
+
+<script>
+    const id = window.location.pathname.split("/").pop();
+
+    async function loadProperty() {
+
+        const res = await fetch('/api/property/' + id);
+        const p = await res.json();
+
+        title.value = p.title;
+        price.value = p.rentPerMonth;
+        address.value = p.address;
+        type.value = p.propertyType;
+        bedrooms.value = p.bedrooms;
+        bathrooms.value = p.bathrooms;
+        amenities.value = p.amenities;
+
+        availableFrom.value = p.availableFrom ? p.availableFrom.split('T')[0] : "";
+        availableTo.value = p.availableTo ? p.availableTo.split('T')[0] : "";
+    }
+
+    document.getElementById("form").addEventListener("submit", async function(e) {
+        e.preventDefault();
+
+        const token = localStorage.getItem("token");
+
+        const res = await fetch('/api/property/' + id, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({
+                title: title.value,
+                rentPerMonth: price.value,
+                address: address.value,
+                propertyType: type.value,
+                bedrooms: bedrooms.value,
+                bathrooms: bathrooms.value,
+                amenities: amenities.value,
+                availableFrom: availableFrom.value || null,
+                availableTo: availableTo.value || null
+            })
+        });
+
+        if (res.ok) {
+            alert("Updated!");
+            window.location.href = "/PropertyMvc/MyProperties";
+        } else {
+            alert("Update failed!");
+        }
+    });
+
+    loadProperty();
+</script>

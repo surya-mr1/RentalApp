@@ -1,0 +1,187 @@
+﻿@{
+    Layout = "_Layout";
+}
+
+<script>
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+        window.location.href = "/AuthMvc/Login";
+    }
+
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    const role = payload["role"];
+
+    if (role !== "Renter") {
+        window.location.href = "/PropertyMvc/MyProperties";
+    }
+</script>
+
+<style>
+    body {
+        background: #f4f6f9;
+    }
+
+    .page-header {
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        margin-bottom: 20px;
+    }
+
+    .property-card {
+        border: none;
+        border-radius: 14px;
+        transition: 0.3s;
+    }
+
+        .property-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+        }
+
+    .property-img {
+        border-radius: 12px;
+        object-fit: cover;
+        width: 100%;
+    }
+
+    .btn-modern {
+        border-radius: 8px;
+        font-weight: 500;
+    }
+
+    .badge-modern {
+        font-size: 0.85rem;
+        padding: 6px 10px;
+        border-radius: 8px;
+    }
+
+    .filter-box input {
+        border-radius: 10px;
+    }
+</style>
+
+<div class="page-header">
+    <h2 class="mb-3">🏠 Available Properties</h2>
+
+    <div class="mb-3">
+        <a href="/PropertyMvc/Index" class="btn btn-primary btn-modern">🏠 Browse Properties</a>
+        <a href="/BookingMvc/MyBookings" class="btn btn-success btn-modern">📋 My Bookings</a>
+    </div>
+</div>
+
+<!-- FILTERS -->
+<div class="row mb-4 filter-box g-2">
+    <div class="col-md-2"><input id="minPrice" type="number" placeholder="Min Price" class="form-control" /></div>
+    <div class="col-md-2"><input id="maxPrice" type="number" placeholder="Max Price" class="form-control" /></div>
+    <div class="col-md-2"><input id="type" placeholder="Type" class="form-control" /></div>
+    <div class="col-md-2"><input id="bedrooms" type="number" placeholder="Bedrooms" class="form-control" /></div>
+    <div class="col-md-2"><input id="bathrooms" type="number" placeholder="Bathrooms" class="form-control" /></div>
+    <div class="col-md-2">
+        <button onclick="search()" class="btn btn-dark w-100 btn-modern">Search</button>
+    </div>
+</div>
+
+<div id="propertyList" class="row"></div>
+
+<script>
+    let bookings = [];
+
+    async function loadBookings() {
+        const token = localStorage.getItem("token");
+
+        const res = await fetch('/api/booking', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+
+        bookings = await res.json();
+    }
+
+    async function loadProperties(url = '/api/property') {
+
+        const token = localStorage.getItem("token");
+
+        const res = await fetch(url, {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+
+        const data = await res.json();
+
+        let html = "";
+
+        data.forEach(p => {
+
+            const alreadyBooked = bookings.some(b => b.propertyId === p.id);
+
+            html += `
+            <div class="col-md-4 mb-4">
+                <div class="card property-card p-3">
+
+                    ${p.imagePath ? `<img src="${p.imagePath}" class="property-img mb-2" height="180"/>` : ""}
+
+                    <h5 class="fw-bold">${p.title}</h5>
+                    <p class="text-muted mb-1">${p.address}</p>
+
+                    <p class="mb-1">🏷 Type: <b>${p.propertyType || '-'}</b></p>
+                    <p class="mb-1">🛏 Bedrooms: ${p.bedrooms} | 🚿 Bathrooms: ${p.bathrooms}</p>
+
+                    <h6 class="text-primary fw-bold">₹${p.rentPerMonth} / month</h6>
+
+                    ${
+                        alreadyBooked
+                        ? `<span class="badge bg-warning text-dark badge-modern">Already Booked</span>`
+                        : `<button class="btn btn-success btn-modern w-100 mt-2" onclick="book(${p.id})">Book Now</button>`
+                    }
+
+                </div>
+            </div>`;
+        });
+
+        document.getElementById("propertyList").innerHTML = html;
+    }
+
+    async function search() {
+        const url = `/api/property/search?
+            location=${location.value}
+            &minPrice=${minPrice.value}
+            &maxPrice=${maxPrice.value}
+            &propertyType=${type.value}
+            &bedrooms=${bedrooms.value}
+            &bathrooms=${bathrooms.value}`;
+
+        loadProperties(url);
+    }
+
+    async function book(id) {
+
+        const token = localStorage.getItem("token");
+
+        const res = await fetch('/api/booking', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({
+                propertyId: id,
+                moveInDate: new Date(),
+                durationMonths: 6
+            })
+        });
+
+        if (res.ok) {
+            alert("Booking requested!");
+            loadBookings();
+            loadProperties();
+        } else {
+            alert("Already booked!");
+        }
+    }
+
+    window.onload = async () => {
+        await loadBookings();
+        loadProperties();
+    };
+</script>

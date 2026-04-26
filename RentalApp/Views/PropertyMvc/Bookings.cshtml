@@ -1,0 +1,66 @@
+﻿@{
+    Layout = "_Layout";
+}
+
+<h2>My Property Bookings</h2>
+
+<div id="list"></div>
+
+<script>
+    async function loadBookings() {
+
+        const token = localStorage.getItem("token");
+
+        const res = await fetch('/api/booking/owner', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+
+        const data = await res.json();
+
+        let html = "";
+
+        if (data.length === 0) {
+            html = "<p>No bookings yet</p>";
+        }
+
+        data.forEach(b => {
+            html += `
+            <div class="card p-3 mb-3 shadow">
+                <h5>${b.propertyTitle}</h5>
+                <p><strong>Address:</strong> ${b.address}</p>
+                <p><strong>Rent:</strong> ₹${b.rentPerMonth}</p>
+
+                ${b.imagePath ? `<img src="${b.imagePath}" width="200" class="mb-2"/>` : ""}
+
+                <p><strong>Move In:</strong> ${new Date(b.moveInDate).toLocaleDateString()}</p>
+                <p><strong>Duration:</strong> ${b.durationMonths} months</p>
+                <p><strong>Status:</strong>
+                    <span class="badge bg-${b.status === 'Approved' ? 'success' : b.status === 'Rejected' ? 'danger' : 'warning'}">
+                        ${b.status}
+                    </span>
+                </p>
+
+                ${b.status === 'Pending' ? `
+                    <button onclick="update(${b.id}, 'Approved')" class="btn btn-success btn-sm">Approve</button>
+                    <button onclick="update(${b.id}, 'Rejected')" class="btn btn-danger btn-sm">Reject</button>
+                ` : ""}
+            </div>`;
+        });
+
+        document.getElementById("list").innerHTML = html;
+    }
+
+    async function update(id, status) {
+
+        const token = localStorage.getItem("token");
+
+        await fetch(`/api/booking/${id}?status=${status}`, {
+            method: 'PUT',
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+
+        loadBookings();
+    }
+
+    window.onload = loadBookings;
+</script>

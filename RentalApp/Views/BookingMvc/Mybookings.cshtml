@@ -1,0 +1,46 @@
+﻿<h2>My Bookings</h2>
+
+<div id="list"></div>
+
+<script>
+    async function loadBookings() {
+
+        const token = localStorage.getItem("token");
+
+        const res = await fetch('/api/booking', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+
+        const data = await res.json();
+
+        let html = "";
+    data.forEach(b => {
+        html += `
+        <div class="card p-3 mb-2">
+
+            ${b.imagePath ? `<img src="${b.imagePath}" width="200" class="mb-2"/>` : ""}
+
+            <h5>${b.propertyTitle}</h5>
+
+            <p><strong>Owner:</strong> ${b.ownerName}</p>
+            <p><strong>Address:</strong> ${b.address}</p>
+            <p><strong>Rent:</strong> ₹${b.rentPerMonth}</p>
+
+            <p><strong>Move In:</strong> ${new Date(b.moveInDate).toLocaleDateString()}</p>
+            <p><strong>Duration:</strong> ${b.durationMonths} months</p>
+
+            <p><strong>Status:</strong>
+                <span class="badge bg-${
+                    b.status === 'Approved' ? 'success' :
+                    b.status === 'Rejected' ? 'danger' : 'warning'
+                }">${b.status}</span>
+            </p>
+
+        </div>`;
+    });
+
+        document.getElementById("list").innerHTML = html;
+    }
+
+    window.onload = loadBookings;
+</script>

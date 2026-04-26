@@ -1,0 +1,76 @@
+﻿@{
+    Layout = "_Layout";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card p-4">
+            <h3>Add Property</h3>
+
+            <form id="form" enctype="multipart/form-data">
+
+                <input id="title" class="form-control mb-2" placeholder="Title" required />
+
+                <input id="price" type="number" class="form-control mb-2" placeholder="Rent" required />
+
+                <input id="address" class="form-control mb-2" placeholder="Address" required />
+
+                <input id="type" class="form-control mb-2" placeholder="Property Type" />
+
+                <input id="bedrooms" type="number" class="form-control mb-2" placeholder="Bedrooms" />
+
+                <input id="bathrooms" type="number" class="form-control mb-2" placeholder="Bathrooms" />
+
+                <input id="amenities" class="form-control mb-2" placeholder="Amenities" />
+
+                <label>Available From</label>
+                <input id="availableFrom" type="date" class="form-control mb-2" />
+
+                <label>Available To</label>
+                <input id="availableTo" type="date" class="form-control mb-2" />
+
+                <label>Upload Image</label>
+                <input id="image" type="file" class="form-control mb-3" />
+
+                <button class="btn btn-primary w-100">Add Property</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById("form").addEventListener("submit", async function(e) {
+        e.preventDefault();
+
+        const token = localStorage.getItem("token");
+
+        let formData = new FormData();
+
+        formData.append("Title", title.value);
+        formData.append("RentPerMonth", price.value);
+        formData.append("Address", address.value);
+        formData.append("PropertyType", type.value);
+        formData.append("Bedrooms", bedrooms.value);
+        formData.append("Bathrooms", bathrooms.value);
+        formData.append("Amenities", amenities.value);
+        formData.append("AvailableFrom", availableFrom.value);
+        formData.append("AvailableTo", availableTo.value);
+
+        formData.append("image", image.files[0]);
+
+        const res = await fetch('/api/property/upload', {
+            method: 'POST',
+            headers: {
+                'Authorization': 'Bearer ' + token
+            },
+            body: formData
+        });
+
+        if (res.ok) {
+            alert("Property added!");
+            window.location.href = "/PropertyMvc/MyProperties";
+        } else {
+            alert("Error adding property");
+        }
+    });
+</script>
